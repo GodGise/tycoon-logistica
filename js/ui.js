@@ -25,7 +25,7 @@ function esito(errore, ok) { if (errore) toast(errore); else if (ok) toast(ok); 
 
 /* ---------- schede ---------- */
 function vistaAzienda() {
-  const utile = utileMese(S.conti.voci);
+  const utile = utileStimato();   // con stipendi e assicurazione maturati, anche se si pagano a fine mese
   const autisti = S.dipendenti.filter(d => d.ruolo === 'autista' && magDi(d) === magAttivo()).length, mag = S.dipendenti.filter(d => d.ruolo === 'magazziniere' && magDi(d) === magAttivo()).length;
   const rep = Math.round(S.reputazione), cls = rep >= 60 ? '' : rep >= 35 ? 'medio' : 'basso';
   const inc = S.inCorso && S.inCorso.giorno === S.giorno ? S.inCorso : null;
@@ -55,7 +55,7 @@ function vistaAzienda() {
   </div>
   ${vistaObiettivoEContratti()}
   <div class="scheda">
-    <div class="riga"><span>Utile del mese</span>${segnato(utile)}</div>
+    <div class="riga"><span>Utile del mese, stipendi inclusi</span>${segnato(utile)}</div>
     <div class="riga"><span>Oggi</span><span class="num" id="oggi">${ieri}</span></div>
     <div class="riga"><span>Reputazione</span><span class="num">${rep}/100</span></div>
     <div class="metro ${cls}"><i style="width:${rep}%"></i></div>
@@ -285,6 +285,21 @@ function disegnaEvento() {
   }
   $('#evento-tempo').style.width = Math.max(0, ev.restano / EVENTO.durata * 100) + '%';
 }
+// riepilogo dei soldi entrati e usciti a gioco chiuso, raggruppati
+const GRUPPI_OFFLINE = [
+  ['Incassi', ['incassi', 'contratti', 'premi']],
+  ['Stipendi', ['personale']],
+  ['Assicurazione', ['assicurazione']],
+  ['Carburante e ricarica', ['carburante', 'ricarica']],
+  ['Manutenzione e riparazioni', ['manutenzione']],
+];
+function righeOffline(voci) {
+  if (!voci) return '';
+  const usate = new Set(GRUPPI_OFFLINE.flatMap(g => g[1]));
+  const righe = GRUPPI_OFFLINE.map(([nome, k]) => [nome, k.reduce((t, x) => t + (voci[x] || 0), 0)]);
+  righe.push(['Altro', Object.keys(voci).filter(k => !usate.has(k)).reduce((t, k) => t + voci[k], 0)]);
+  return righe.filter(r => Math.round(r[1])).map(([nome, v]) => `<div class="riga"><span>${nome}</span>${segnato(Math.round(v))}</div>`).join('');
+}
 function mostraRiepilogoOffline(r) {
   const el = $('#finestra'); el.dataset.tipo = 'offline'; el.hidden = false;
   const ore = Math.floor(r.secondi / 3600), min = Math.round(r.secondi % 3600 / 60);
@@ -292,7 +307,9 @@ function mostraRiepilogoOffline(r) {
   el.innerHTML = `<div class="finestra-corpo vetro"><span class="badge">Bentornato</span><h2>Mentre eri via</h2>${nota}
     <p>Sono passat${ore ? 'e ' + ore + ' or' + (ore > 1 ? 'e' : 'a') + ' e ' : 'i '}${min} minuti${r.ridotto ? ' (si recuperano al massimo 8 ore)' : ''}: <b>${r.giorni} giorni</b> di lavoro per la tua azienda.</p>
     <div class="riga"><span>Consegne</span><span class="num">${intero.format(r.consegne)}</span></div>
-    <div class="riga"><span>Cassa</span>${segnato(r.differenza)}</div>
+    ${righeOffline(r.voci)}
+    <div class="riga"><span><b>Cassa</b></span><b>${segnato(r.differenza)}</b></div>
+    ${r.voci && r.voci.personale ? '<p class="nota">Mentre eri via è finito un mese: stipendi e assicurazione si pagano tutti insieme l\'ultimo giorno.</p>' : ''}
     <div class="scelte"><button class="btn primario" data-scelta="ok">Continua</button></div></div>`;
 }
 document.addEventListener('click', e => {
@@ -767,7 +784,7 @@ function vistaAttivita() {
 }
 
 function vistaConti() {
-  const prec = S.storico[0];
+  const prec = S.storico[0], maturati = costiMaturati();
   const righe = Object.keys(VOCI).filter(k => S.conti.voci[k] || (prec && prec.voci[k])).map(k => {
     const entra = VOCI_ENTRATA.includes(k), f = v => v ? `<span class="${entra ? 'piu' : 'meno'}">${entra ? '+' : '−'}${eur.format(v)}</span>` : '–';
     return `<tr><td>${VOCI[k]}</td><td>${f(S.conti.voci[k])}</td>${prec ? `<td>${f(prec.voci[k])}</td>` : ''}</tr>`;
@@ -775,7 +792,10 @@ function vistaConti() {
   return `<div class="scheda">
     <table class="tabella-conti"><thead><tr><th>Voce</th><th>Questo mese</th>${prec ? `<th>Mese scorso</th>` : ''}</tr></thead>
     <tbody>${righe || `<tr><td colspan="3">Nessun movimento questo mese.</td></tr>`}
-    <tr class="totale"><td>Utile</td><td>${segnato(utileMese(S.conti.voci))}</td>${prec ? `<td>${segnato(utileMese(prec.voci))}</td>` : ''}</tr></tbody></table>
+    <tr class="totale"><td>Utile</td><td>${segnato(utileMese(S.conti.voci))}</td>${prec ? `<td>${segnato(utileMese(prec.voci))}</td>` : ''}</tr>
+    ${maturati.totale ? `<tr><td>Stipendi e assicurazione maturati</td><td><span class="meno">−${eur.format(maturati.totale)}</span></td>${prec ? '<td></td>' : ''}</tr>
+    <tr class="totale"><td>Utile stimato</td><td>${segnato(utileMese(S.conti.voci) - maturati.totale)}</td>${prec ? '<td></td>' : ''}</tr>` : ''}</tbody></table>
+    ${maturati.totale ? '<p class="nota">Stipendi e assicurazione si pagano tutti insieme l\'ultimo giorno del mese. "Utile stimato" li toglie già per i giorni passati, così vedi quanto stai guadagnando davvero.</p>' : ''}
   </div>
   ${graficoCassa()}
   ${graficoUtileMesi()}
@@ -1060,8 +1080,9 @@ function testata() {
   if (!S) { $('#cassa').textContent = '–'; $('#utile-mese').textContent = 'Scegli una città per iniziare'; $('#data').textContent = 'Nuova partita'; return; }
   $('#cassa').textContent = eur.format(S.cassa);
   $('#cassa').className = 'cifra-grande' + (S.cassa < 0 ? ' meno' : '');
-  const u = utileMese(S.conti.voci);
-  $('#utile-mese').innerHTML = `${segnato(u)} <span style="color:var(--testo-2)">questo mese</span>`;
+  // stipendi e assicurazione maturati già tolti: si pagano a fine mese, ma sono già spesi
+  const u = utileStimato();
+  $('#utile-mese').innerHTML = `${segnato(u)} <span style="color:var(--testo-2)">questo mese, stipendi inclusi</span>`;
   $('#data').textContent = dataDelGiorno(S.giorno).getDay() === 6 ? 'Fine settimana' : nomeGiorno(S.giorno);
 }
 function ridisegna() {

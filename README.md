@@ -37,7 +37,7 @@ Il tempo scorre da solo: **ogni giornata dura 2 minuti e mezzo** (il fine settim
 - Carichi speciali (merce refrigerata, merce pesante, animali vivi): pagano molto di più ma serve un furgone con l'allestimento giusto
 - Eventi rari con una decisione da prendere entro 60 secondi: scioperi, strade chiuse, controlli della Stradale, pacchi smarriti, richieste di aumento, neve, accordi con i clienti, offerte per i tuoi furgoni
 - Miglioramenti da comprare: nastro di smistamento, software per i percorsi, pubblicità, corso di guida sicura, officina interna
-- A gioco chiuso l'azienda continua a lavorare (fino a 2 ore reali recuperate) e al ritorno compare il riepilogo
+- A gioco chiuso l'azienda continua a lavorare (le prime 2 ore piene, poi a metà fino a 8 ore) e al ritorno compare il riepilogo con incassi, stipendi e spese; i furgoni che si guastano mentre sei via li ripara un'officina esterna (+25%)
 - Jolly: un furgone con zona "Jolly" va ogni mattina da solo nella zona con più pacchi in attesa in deposito
 - 19 traguardi con medaglia e premio in denaro (scheda Azienda)
 - Grafici nella scheda Conti: cassa giorno per giorno, utile operativo mese per mese, zone che rendono di più

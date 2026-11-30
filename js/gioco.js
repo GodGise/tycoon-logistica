@@ -13,6 +13,7 @@ const ZONA_JOLLY = 'jolly';
 const VOCI_ENTRATA = ['incassi', 'contratti', 'premi', 'vendite'];
 
 let S = null; // stato della partita
+let vociOffline = null; // movimenti di cassa durante il recupero del tempo a gioco chiuso (voce → importo con segno)
 
 const caso = (a, b) => a + Math.random() * (b - a);
 const casoInt = (a, b) => Math.floor(caso(a, b + 1));
@@ -96,6 +97,7 @@ function movimento(voce, importo) {
   S.cassa += importo;
   // (|| 0): le partite salvate prima di una nuova voce dei conti non ce l'hanno ancora
   S.conti.voci[voce] = (S.conti.voci[voce] || 0) + Math.abs(importo);
+  if (vociOffline) vociOffline[voce] = (vociOffline[voce] || 0) + importo;   // per il riepilogo "Mentre eri via"
 }
 function notizia(testo, tipo = 'info', chiave = testo) {
   const ultimo = S.feed.find(f => f.giorno === S.giorno && f.chiave === chiave);
@@ -451,6 +453,13 @@ function giornoLavorativo() {
           movimento('manutenzione', -costo); stat(f, 'manutenzione', costo);
           f.fermo = 1; f.motivo = 'guasto'; f.fermoDal = S.giorno;
           notizia(`Guasto al ${m.nome}: l'officina l'ha già riparato (${costo} €), domani torna in strada.`, 'info', 'gua-' + f.id);
+        } else if (S.recuperoOffline) {
+          // a gioco chiuso nessuno può pagare la riparazione: ci pensa un'officina esterna (+25%), così il furgone
+          // non resta fermo per tutto il tempo in cui sei via mentre autista e assicurazione si pagano lo stesso
+          const esterna = Math.round(costo * OFFICINA_ESTERNA);
+          movimento('manutenzione', -esterna); stat(f, 'manutenzione', esterna);
+          f.fermo = 1; f.motivo = 'guasto'; f.fermoDal = S.giorno;
+          notizia(`Guasto al ${m.nome} mentre eri via: l'ha riparato un'officina esterna (${esterna} €), domani torna in strada.`, 'info', 'gua-' + f.id);
         } else {
           f.daRiparare = costo; f.fermo = 1; f.motivo = 'guasto'; f.fermoDal = S.giorno;
           notizia(`Guasto al ${m.nome}${f.usato ? ' usato' : ''}: resta fermo finché non lo ripari (${costo} €).`, 'male', 'gua-' + f.id);
@@ -491,6 +500,16 @@ function pagaPersonaleParziale(dip) {
   const giorni = S.giorno - inizio + 1;
   movimento('personale', -Math.round(dip.stipendio * giorni / giorniNelMese(d)));
 }
+// stipendi e assicurazione del mese in corso maturati finora: si pagano tutti insieme a fine mese,
+// quindi l'utile "questo mese" senza di loro sembra più alto di quello vero
+function costiMaturati() {
+  const d = dataDelGiorno(S.giorno), primo = S.giorno - d.getDate() + 1, gg = giorniNelMese(d);
+  let personale = 0;
+  S.dipendenti.forEach(x => { personale += x.stipendio * Math.max(0, S.giorno - Math.max(x.assuntoGiorno, primo) + 1) / gg; });
+  const assicurazione = S.furgoni.reduce((t, f) => t + assicurazioneFurgone(f), 0) * d.getDate() / gg;
+  return { personale: Math.round(personale), assicurazione: Math.round(assicurazione), totale: Math.round(personale + assicurazione) };
+}
+function utileStimato() { return utileMese(S.conti.voci) - costiMaturati().totale; }
 function fineMese(d) {
   const primo = S.giorno - d.getDate() + 1, gg = giorniNelMese(d);
   let personale = 0;
@@ -624,6 +643,7 @@ function rinominaAzienda(nome) {
 /* ---------- tempo passato a gioco chiuso ---------- */
 const OFFLINE_PIENO_SECONDI = 2 * 60 * 60;   // le prime 2 ore a gioco chiuso contano piene
 const OFFLINE_MAX_SECONDI = 8 * 60 * 60;     // dalla 2ª all'8ª ora contano a metà; dopo 8 ore l'azienda si ferma
+const OFFICINA_ESTERNA = 1.25;               // a gioco chiuso, senza officina nel magazzino, le riparazioni costano il 25% in più
 // secondi di gioco che valgono le ore passate a gioco chiuso (8 ore → 5 ore di gioco)
 function secondiRecuperati(via) { const t = Math.min(via, OFFLINE_MAX_SECONDI); return Math.min(t, OFFLINE_PIENO_SECONDI) + Math.max(0, t - OFFLINE_PIENO_SECONDI) / 2; }
 // Fa passare il tempo trascorso mentre il gioco era chiuso, con la stessa simulazione di sempre
@@ -633,8 +653,13 @@ function recuperaOffline() {
   const via = (Date.now() - S.salvatoIl) / 1000, secondi = secondiRecuperati(via);
   if (secondi < 60) return null;
   const prima = { cassa: S.cassa, giorno: S.giorno, consegne: 0, servizio: S.servizio, reputazione: S.reputazione };
-  // con l'officina nel magazzino i furgoni già guasti si riparano mentre sei via
-  S.furgoni.filter(f => f.daRiparare && livello('officina', magDi(f))).forEach(f => { movimento('manutenzione', -f.daRiparare); f.daRiparare = 0; f.fermo = 0; f.motivo = null; });
+  vociOffline = {};
+  // i furgoni già guasti si riparano mentre sei via: con l'officina nel magazzino al prezzo normale,
+  // altrimenti da un'officina esterna (+25%)
+  S.furgoni.filter(f => f.daRiparare).forEach(f => {
+    const costo = livello('officina', magDi(f)) ? f.daRiparare : Math.round(f.daRiparare * OFFICINA_ESTERNA);
+    movimento('manutenzione', -costo); f.daRiparare = 0; f.fermo = 0; f.motivo = null;
+  });
   const durata = COSTANTI.secondiPerGiorno;
   S.recuperoOffline = true;
   postaPrimaOffline = new Set(S.posta || []); postaMaxOffline = limitePostaOffline(via);
@@ -651,9 +676,10 @@ function recuperaOffline() {
     if (sabato) simulaGiorno();
   }
   delete S.recuperoOffline; postaPrimaOffline = null;
+  const voci = vociOffline; vociOffline = null;
   // a gioco chiuso la reputazione può scendere al massimo di 5 punti
   if (S.reputazione < prima.reputazione - 5) { S.servizio = Math.max(S.servizio, prima.servizio - 0.02); S.reputazione = prima.reputazione - 5; }
-  return { secondi: Math.min(via, OFFLINE_MAX_SECONDI), lento: via > OFFLINE_PIENO_SECONDI, ridotto: via > OFFLINE_MAX_SECONDI, giorni: S.giorno - prima.giorno, consegne, differenza: S.cassa - prima.cassa };
+  return { secondi: Math.min(via, OFFLINE_MAX_SECONDI), lento: via > OFFLINE_PIENO_SECONDI, ridotto: via > OFFLINE_MAX_SECONDI, giorni: S.giorno - prima.giorno, consegne, differenza: S.cassa - prima.cassa, voci };
 }
 
 /* ---------- filiali in altre città ---------- */
