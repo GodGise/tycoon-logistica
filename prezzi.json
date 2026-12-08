@@ -1,12 +1,11 @@
 {
-  "diesel_eur_litro": 1.68,
-  "pun_eur_kwh": 0.2461,
-  "settimana": "settimana del 02/12/2026",
+  "diesel_eur_litro": 2.18,
+  "pun_eur_kwh": 0.2658,
+  "settimana": "settimana del 08/12/2026",
   "fonte": "MIMIT – prezzi carburanti (IODL 2.0), media self service FVG · GME – PUN Index GME",
-  "note": [
-    "gasolio non aggiornato (<urlopen error [Errno 110] Connection timed out>)"
-  ],
-  "pun_eur_mwh": 246.1,
-  "pun_settimana": "settimana 48/2026",
-  "aggiornato": "2026-12-02"
+  "note": [],
+  "pun_eur_mwh": 265.84,
+  "pun_settimana": "settimana 49/2026",
+  "aggiornato": "2026-12-08",
+  "diesel_impianti": 413
 }
