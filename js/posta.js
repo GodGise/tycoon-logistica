@@ -332,8 +332,9 @@ function controllaPosta() {
   if (S.postaRicevute && !POSTA.giorniSettimana.includes(dataDelGiorno(S.giorno).getDay())) return;
   if (S.posta.some(m => m.giorno === S.giorno)) return;
   const usate = S.postaUsate || [];
-  const libere = EMAIL.filter(e => !usate.includes(e.id));
-  const e = scegli(libere.length ? libere : EMAIL), magEmail = magPerEmail();
+  const aperte = EMAIL.filter(e => !risolta(e.id));   // quelle risolte bene non tornano
+  const libere = aperte.filter(e => !usate.includes(e.id));
+  const e = scegli(libere.length ? libere : aperte.length ? aperte : EMAIL), magEmail = magPerEmail();
   if (!magEmail) return;
   S.posta.unshift({ id: e.id, mag: magEmail, giorno: S.giorno, scadenza: S.giorno + POSTA.giorniPerRispondere,
     mittente: testoDi(e.mittente), oggetto: e.oggetto, testo: testoDi(e.testo), letta: false, risposta: null, esito: '', ordine: mescola(e.scelte) });
@@ -341,9 +342,18 @@ function controllaPosta() {
   notizia(`Nuova email: "${e.oggetto}". Rispondi entro ${POSTA.giorniPerRispondere} giorni nella scheda Posta.`, 'info', 'posta');
 }
 
+// il gioco si ricorda le scelte giuste: una situazione già risolta bene (la regola ora c'è) non si ripresenta.
+// Vale per le email normali e per quelle gravi, non per le lamentele (ogni cliente è diverso).
+function ricordaScelta(e, i) {
+  if (!e || e.id.startsWith('lam')) return;
+  const migliore = e.scelte.reduce((b, s, k) => s.rep > e.scelte[b].rep ? k : b, 0);
+  if (i === migliore) { S.risolte = S.risolte || {}; S.risolte[e.id] = S.giorno; }
+}
+const risolta = id => !!(S.risolte && S.risolte[id]);
 function applicaRisposta(m, i, scaduta) {
   const e = trovaEmail(m.id), s = e.scelte[i];
   if (s.fai) s.fai(m.ctx || {});
+  if (!scaduta) ricordaScelta(e, i);
   m.risposta = i; m.letta = true;
   cambiaFama(s.rep);
   if (s.soldi) movimento(s.soldi > 0 ? 'contratti' : 'eventi', s.soldi);
@@ -375,7 +385,7 @@ const EMAIL_GRAVI = [
     scelte: [
       { testo: 'Lo licenzio subito', rep: 2, soldi: 0, fai: c => licenziaPer(c.id), esito: 'Licenziato. Hai protetto i colleghi e i clienti.' + BUCO },
       { testo: 'Lo sospendo e gli pago un percorso di recupero', rep: 4, soldi: -2500, fai: c => sospendi(c.id, 10), esito: 'Resta a casa 10 giorni per il percorso. Il furgone è fermo intanto: un jolly può coprire. Poi torna e lavora bene.' },
-      { testo: 'Faccio finta di niente', rep: -3, soldi: 0, fai: c => { const d = dipendente(c.id); if (d) d.rischio = 1.5; }, esito: 'Resta al suo posto, ma da ora fa il 50% di incidenti in più. E i colleghi lo sanno.' },
+      { testo: 'Faccio finta di niente', rep: -3, soldi: 0, fai: c => { const d = dipendente(c.id); if (d) d.rischio = 1.5; }, esito: 'Resta al suo posto, ma da ora fa il 50% di incidenti in più, finché non gli paghi un percorso di recupero (dalla sua scheda, nel Personale). E i colleghi lo sanno.' },
     ] },
   { id: 'g-alcol', grave: true, puo: () => !!autistaConFurgone(), prepara: () => { const a = autistaConFurgone(); return { id: a.id, nome: a.nome }; },
     mittente: () => 'Polizia Locale', oggetto: c => `${c.nome} fermato con tasso alcolico alto`,
@@ -383,7 +393,7 @@ const EMAIL_GRAVI = [
     scelte: [
       { testo: 'Lo licenzio', rep: 2, soldi: -300, fai: c => licenziaPer(c.id), esito: 'Licenziato per giusta causa.' + BUCO },
       { testo: 'Lo tengo in magazzino finché non riavrà la patente', rep: 3, soldi: 0, fai: c => sospendi(c.id, 15), esito: 'Per 15 giorni non guida: il suo furgone è fermo e serve un jolly. Poi torna al volante, molto più attento.' },
-      { testo: 'Lo faccio guidare con un collega accanto che controlla', rep: -5, soldi: -3000, fai: c => { const d = dipendente(c.id); if (d) d.rischio = 1.5; }, esito: 'Con la patente sospesa non può guidare, collega accanto o no: secondo fermo, multa salata all\'azienda e da ora il 50% di incidenti in più.' },
+      { testo: 'Lo faccio guidare con un collega accanto che controlla', rep: -5, soldi: -3000, fai: c => { const d = dipendente(c.id); if (d) d.rischio = 1.5; }, esito: 'Con la patente sospesa non può guidare, collega accanto o no: secondo fermo, multa salata all\'azienda e da ora il 50% di incidenti in più, finché non gli paghi un percorso di recupero (dalla sua scheda, nel Personale).' },
     ] },
   { id: 'g-furto', grave: true, puo: () => !!unMagazziniere(), prepara: () => { const a = unMagazziniere(); return { id: a.id, nome: a.nome }; },
     mittente: () => 'Ufficio sicurezza', oggetto: c => `Le telecamere riprendono ${c.nome} mentre ruba`,
@@ -433,7 +443,7 @@ const EMAIL_GRAVI = [
       { testo: 'Lo lascio andare', rep: -1, soldi: 0, fai: c => licenziaPer(c.id), esito: 'Se n\'è andato dal concorrente, con i suoi clienti affezionati.' + BUCO },
     ] },
   // la scelta giusta lascia un backup ogni notte: da lì in poi arriva la versione con il backup buono
-  { id: 'g-ransomware', grave: true, puo: () => !S.backupNotturno, prepara: () => ({}),
+  { id: 'g-ransomware', grave: true, unaVolta: true, puo: () => !S.backupNotturno, prepara: () => ({}),
     mittente: () => 'Ufficio IT', oggetto: () => 'Attacco informatico: server bloccati',
     testo: () => `Un virus ha cifrato i server: gestionale, tracking e indirizzi di consegna sono bloccati. Gli hacker chiedono 15.000 € in criptovalute. Il backup è di 3 giorni fa.`,
     scelte: [
@@ -449,7 +459,7 @@ const EMAIL_GRAVI = [
       { testo: 'Pulisco i due computer, poi ripristino il backup di stanotte', rep: 3, soldi: -800, fai: () => {}, esito: 'Mezza giornata di lavoro a mano e poi tutto come prima. Il backup notturno ti ha fatto risparmiare giorni di lavoro.' },
       { testo: 'Pago il riscatto', rep: -4, soldi: -20000, fai: () => {}, esito: 'Avevi un backup buono: hai pagato per niente, e adesso sanno che paghi.' },
     ] },
-  { id: 'g-caporalato', grave: true, puo: () => S.dipendenti.length >= 3, prepara: () => ({}),
+  { id: 'g-caporalato', grave: true, unaVolta: true, puo: () => S.dipendenti.length >= 3, prepara: () => ({}),
     mittente: () => 'Agenzia LavoroSubito', oggetto: () => 'Autisti a 5 € l\'ora, senza contratto',
     testo: () => `Possiamo fornirvi autisti a 5 € l'ora, pagati in contanti, senza contratti né contributi. Risparmio garantito del 60% sul personale. Ne mandiamo quanti volete da lunedì.`,
     scelte: [
@@ -467,7 +477,7 @@ function forseEmailGrave() {
   if (S.meseGrave === mese || d.getDate() < 5) return;
   if (d.getDate() < 25 && Math.random() > 0.15) return;
   const usate = (S.postaUsate || []).slice(-12);
-  const possibili = EMAIL_GRAVI.filter(e => e.puo() && !usate.includes(e.id));
+  const possibili = EMAIL_GRAVI.filter(e => e.puo() && !usate.includes(e.id) && !(e.unaVolta && risolta(e.id)));
   if (!possibili.length) return;
   const e = scegli(possibili), ctx = e.prepara();
   S.meseGrave = mese;

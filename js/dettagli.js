@@ -55,6 +55,16 @@ function corsoATutti(mag) {
   notizia(`${lista.length} autisti hanno fatto il corso di guida: esperienza +${CORSO_AUTISTA.esperienza}.`, 'buono');
   return null;
 }
+// autista "a rischio" (droga, alcol): il percorso di recupero lo tiene a casa 10 giorni e poi torna a guidare normale
+const RECUPERO_AUTISTA = { costo: 2500, giorni: 10 };
+function recuperoAutista(id) {
+  const d = dipendente(id); if (!d || !(d.rischio > 1)) return null;
+  if (S.cassa < RECUPERO_AUTISTA.costo) return 'Non hai abbastanza soldi.';
+  movimento('personale', -RECUPERO_AUTISTA.costo);
+  d.rischio = 1; d.sospesoFino = S.giorno + RECUPERO_AUTISTA.giorni;
+  notizia(`${d.nome} inizia un percorso di recupero: ${RECUPERO_AUTISTA.giorni} giorni a casa, poi torna a guidare senza rischi in più.`, 'buono');
+  return null;
+}
 function aumentoDipendente(id, euro = 100) {
   const d = dipendente(id); if (!d) return null;
   d.stipendio += euro; d.ultimoAumento = S.giorno;
