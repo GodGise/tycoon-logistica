@@ -67,8 +67,9 @@ function rispondeResponsabile(magId, email, ctx) {
   const scelte = email.scelte, migliore = scelte.reduce((b, s, i) => s.rep > scelte[b].rep ? i : b, 0);
   const i = giusta ? migliore : Math.floor(Math.random() * scelte.length);
   const s = scelte[i]; if (s.fai) s.fai(ctx || {}); cambiaFama(s.rep); if (s.soldi) movimento(s.soldi > 0 ? 'contratti' : 'eventi', s.soldi);
-  return s;
+  ricordaScelta(email, i);
   r.mese.email++; if (i === migliore) r.mese.giuste++;
+  return s;
 }
 // contratti nelle zone gestite: li accetta lui se ha furgoni nella zona
 function contrattiResponsabili() {

@@ -669,6 +669,7 @@ function dettaglioDipendente(d) {
       ${inProva(d) ? `<p class="nota" style="margin:0">In prova ancora ${STELLE.prova - (S.giorno - d.assuntoGiorno)} giorni: se lo licenzi ora non paghi la liquidazione.</p>` : `<p class="nota" style="margin:0">Fuori dal periodo di prova: licenziarlo costa ${eur.format(costoLicenziamento(d))} di liquidazione.</p>`}</div>
     ${d.sospesoFino >= S.giorno ? `<div class="riga"><span>Sospeso</span><span class="num meno">ancora ${d.sospesoFino - S.giorno + 1} giorn${d.sospesoFino - S.giorno ? 'i' : 'o'}</span></div>` : ''}
     ${d.rischio > 1 ? '<div class="riga"><span>Rischio incidenti</span><span class="num meno">+50%</span></div>' : ''}
+    ${d.richiamoFino >= S.giorno ? `<div class="riga"><span>Richiamato</span><span class="num">metà lamentele ancora ${d.richiamoFino - S.giorno + 1} gg</span></div>` : ''}
     ${d.ruba ? '<div class="riga"><span>Sotto sospetto</span><span class="num meno">pacchi che spariscono</span></div>' : ''}
     <div class="scheda">${tabellaStat(d, autista
       ? [['Giorni di lavoro', 'giorni', 'num'], ['Consegne', 'consegne', 'num'], ['Km guidati', 'km', 'num'], ['Incidenti', 'incidenti', 'num'], ['Stipendio pagato', 'stipendio', 'eur-']]
@@ -677,6 +678,8 @@ function dettaglioDipendente(d) {
     <div class="scheda"><h2 style="margin:0">Azioni</h2>
       ${autista ? `<div class="miglioramento"><div><b>Corso di guida</b><div class="nota">+${CORSO_AUTISTA.esperienza} di esperienza. Al massimo uno ogni ${CORSO_AUTISTA.pausaGiorni} giorni.</div></div>
         ${corsoTra > 0 ? `<span class="badge">tra ${corsoTra} gg</span>` : `<button class="btn piccolo" data-azione="corso" data-id="${d.id}" ${S.cassa < CORSO_AUTISTA.costo ? 'disabled' : ''}>${eur.format(CORSO_AUTISTA.costo)}</button>`}</div>` : ''}
+      ${d.rischio > 1 ? `<div class="miglioramento"><div><b>Percorso di recupero</b><div class="nota">${RECUPERO_AUTISTA.giorni} giorni a casa (il furgone resta fermo, un jolly può coprire), poi niente più +50% di incidenti.</div></div>
+        <button class="btn piccolo" data-azione="recupero" data-id="${d.id}" ${S.cassa < RECUPERO_AUTISTA.costo ? 'disabled' : ''}>${eur.format(RECUPERO_AUTISTA.costo)}</button></div>` : ''}
       <div class="miglioramento"><div><b>Aumento di 100 €/mese</b><div class="nota">Per 60 giorni non chiederà aumenti e non rischi che si dimetta.</div></div>
         <button class="btn piccolo" data-azione="aumento" data-id="${d.id}">+100 €</button></div>
       <div class="miglioramento"><div><b>Licenzia</b><div class="nota">Paghi i giorni lavorati questo mese.</div></div>
@@ -1216,6 +1219,7 @@ $('#contenuto').addEventListener('click', e => {
     case 'chiudi-dettaglio': dettaglio = null; $('#contenuto').scrollTop = 0; ridisegna(); break;
     case 'potenzia': esito(compraPotenziamento(id, b.dataset.p), 'Potenziamento montato!'); break;
     case 'corso': esito(corsoAutista(id), 'Corso fatto: esperienza aumentata.'); break;
+    case 'recupero': esito(recuperoAutista(id), 'Percorso di recupero iniziato.'); break;
     case 'corso-tutti': esito(corsoATutti(magAttivo()), 'Corsi fatti: esperienza aumentata.'); break;
     case 'aumento': if (b.dataset.conferma) esito(aumentoDipendente(id), 'Aumento concesso.'); else { b.dataset.conferma = 1; b.textContent = 'Confermi?'; } break;
     case 'migliora': esito(compraMiglioramento(id), 'Miglioramento comprato!'); break;
