@@ -50,6 +50,10 @@ Il tempo scorre da solo: **ogni giornata dura 2 minuti e mezzo** (il fine settim
 
 Non ancora inclusi (previsti dal documento): jolly a chiamata, furgone di riserva, eventi rari dei dipendenti, ricarica alla colonnina.
 
+## Novità a ogni aggiornamento
+
+A ogni aggiornamento si aggiunge una voce **in cima** a `NOVITA` in `js/novita.js` (id = data, titolo, cosa cambia in parole semplici, con la traduzione in `js/lingua-en.js`). Chi apre il gioco dopo l'aggiornamento vede la finestra "Cosa cambia" una volta sola; l'elenco completo è nelle Impostazioni.
+
 ## File
 
 | File | Cosa fa |

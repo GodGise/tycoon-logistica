@@ -96,6 +96,7 @@ function vistaImpostazioni() {
   </div>
   ${vistaNotifiche()}
   ${vistaAccount()}
+  ${vistaNovita()}
   <button class="btn" data-azione="rivedi-tutorial">Rivedi il tutorial</button>
   <button class="btn link" data-azione="nuova">Ricomincia da capo</button>`;
 }
@@ -1323,6 +1324,7 @@ function ciclo(t) {
   disegnaOfferta();
   disegnaGuasti();
   mostraNuovoLivello();
+  mostraNovita();
   if (aggiornaEvento(dt)) daRidisegnare = true;
   disegnaEvento();
   soldiSullaMappa(t, S.tempoGiorno / durata);

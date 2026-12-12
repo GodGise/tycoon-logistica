@@ -1544,5 +1544,22 @@ Object.assign(EN, {
  "metà lamentele ancora {} gg": "half the complaints for {} more days",
  "{} giorni a casa (il furgone resta fermo, un jolly può coprire), poi niente più +50% di incidenti.": "{} days at home (the van stays parked, a spare can cover), then no more +50% accidents.",
  "{} ha segnato \"destinatario assente\" ma io ero in casa tutto il giorno. Adesso dovrei venire io al deposito?": "{} marked \"recipient not home\" but I was home all day. Now I'm supposed to go to the depot?",
- "{} inizia un percorso di recupero: {} giorni a casa, poi torna a guidare senza rischi in più.": "{} starts a recovery programme: {} days at home, then back to driving with no extra risk."
+ "{} inizia un percorso di recupero: {} giorni a casa, poi torna a guidare senza rischi in più.": "{} starts a recovery programme: {} days at home, then back to driving with no extra risk.",
+ "A gioco chiuso i furgoni guasti li ripara un'officina esterna e il giorno dopo tornano in strada.": "While the game is closed, broken vans are fixed by an outside garage and back on the road the next day.",
+ "Aggiornamento": "Update",
+ "Al primo avvio c'è un tutorial guidato, che puoi rivedere dalle Impostazioni.": "There's a guided tutorial on first launch, which you can replay from Settings.",
+ "Clienti più veri e scelte che restano": "More realistic customers and choices that stick",
+ "Conti più chiari e niente furgoni fermi a gioco chiuso": "Clearer accounts and no vans stuck while you're away",
+ "Cosa cambia": "What's new",
+ "Dopo un attacco informatico gestito bene hai davvero il backup ogni notte.": "After a cyber attack handled well you really do get a nightly backup.",
+ "Ho capito": "Got it",
+ "Il gioco si può giocare in inglese: si sceglie al primo avvio o nelle Impostazioni.": "The game can be played in English: choose it on first launch or in Settings.",
+ "Il gioco si ricorda le scelte giuste: una situazione risolta bene non si ripresenta.": "The game remembers the right choices: a situation handled well doesn't come back.",
+ "Inglese e tutorial": "English and tutorial",
+ "L'utile del mese conta già gli stipendi maturati: prima sembrava più alto di quello vero.": "The month's profit now counts the wages earned so far: before it looked higher than it really was.",
+ "La finestra \"Mentre eri via\" mostra il dettaglio: incassi, stipendi, assicurazione, carburante, riparazioni.": "The \"While you were away\" window shows the breakdown: takings, wages, insurance, fuel, repairs.",
+ "Le lamentele dei clienti ora sono di 6 tipi diversi, ognuno con la sua risposta giusta: a volte il cliente vuole un rimborso, a volte le prove, a volte un provvedimento.": "Customer complaints now come in 6 kinds, each with its own right answer: sometimes the customer wants a refund, sometimes proof, sometimes real action.",
+ "Novità": "What's new",
+ "Parlare con l'autista serve davvero: per 30 giorni fa la metà delle lamentele (60 con il richiamo scritto).": "Talking to the driver really works: for 30 days he gets half the complaints (60 with a written warning).",
+ "Un autista a rischio incidenti (droga o alcol) non resta così per sempre: dalla sua scheda puoi pagargli un percorso di recupero.": "A driver at risk of accidents (drugs or alcohol) doesn't stay that way forever: from his card you can pay for a recovery programme."
 });
